@@ -41,7 +41,7 @@ export async function sendFriendRequest(req,res){
         const myId = req.user._id;
         const {id} = req.params;
         // prevent sending friend request to yourself
-        if(myId === id){
+        if(myId.equals(id)){
             return res.status(400).json({message: 'You cannot send friend request to yourself'})
         }
         // check if the recipient exist

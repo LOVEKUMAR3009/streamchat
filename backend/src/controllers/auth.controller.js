@@ -77,15 +77,12 @@ export async function login(req,res){
 
         const isPasswordCorrect = await  user.matchPassword(password);
 
-        // for safety we are not sending password in the respnse
-        const userData = user.toObject();
-        delete userData.password;
-
         if(!isPasswordCorrect){
             return res.status(401).json({message:"Invalid email or password"})
         }
-
-        // const {_id,fullname} = user;
+        // for safety we are not sending password in the respnse
+        const userData = user.toObject();
+        delete userData.password;
         const token = jwt.sign({userId :user._id}, process.env.JWT_SECRET_KEY,{
             expiresIn:"7d"
         })

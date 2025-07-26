@@ -24,5 +24,13 @@ export const upsertStreamUser = async(userData)=>{
 
 // do it later
 export const generateStreamToken = (userId)=>{
-
+    try{
+        // ensure user id is a string
+        const userIdString = userId.toString();
+        // generate a token for the user
+        const token = streamClient.createToken(userIdString);
+    }catch(error){
+        console.log("Error while generating stream token",error);
+        res.status(500).json({message:"Internal server error"})
+    }
 }
