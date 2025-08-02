@@ -1,35 +1,41 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import { Routes,Route, Navigate } from "react-router";
+import LoginPage from "./pages/LoginPage";
+import HomePage from "./pages/HomePage";
+import SignupPage from "./pages/SignupPage";
+import ChatPage from "./pages/ChatPage";
+import CallPage from "./pages/CallPage";
+import OnboardingPage from "./pages/OnboardingPage";
+import NotificationPage from "./pages/NotificationPage";
 
-function App() {
-  const [count, setCount] = useState(0)
+import {Toaster} from 'react-hot-toast';
+import { useQuery } from "@tanstack/react-query";
 
+import {axiosInstance} from './lib/axios.js';
+
+export default function App() {
+
+
+    const {data:authData,isLoading,error} = useQuery({
+      queryKey:["authUser"],
+      queryFn: async () => {
+        const response = await axiosInstance.get('/auth/me');
+        return response.data;
+      }
+    })
+
+    const authUser = authData?.user;
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.jsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
+    <div className= "h-screen" data-theme = "night" >
+      <Routes>
+        <Route path="/" element={authData?<HomePage />:<Navigate to="/login"/>}/>
+        <Route path="/login" element={!authData?<LoginPage />: <Navigate to="/"/>} />
+        <Route path="/signup" element={!authData?<SignupPage />:<Navigate to="/"/>} />
+        <Route path="/chat" element={authData?<ChatPage />:<Navigate to="/login"/>} />
+        <Route path="/call" element={authData?<CallPage />:<Navigate to="/login"/>} />
+        <Route path="/notification" element={authData?<NotificationPage />:<Navigate to="/login"/>} />
+        <Route path="/onboard" element={authData?<OnboardingPage />:<Navigate to="/login"/>} />
+      </Routes>
+      <Toaster/>
+    </div>
+  );
 }
-
-export default App
