@@ -11,29 +11,35 @@ import {Toaster} from 'react-hot-toast';
 import { useQuery } from "@tanstack/react-query";
 
 import {axiosInstance} from './lib/axios.js';
+import PageLoader from "./components/PageLoader.jsx";
+import { getAuthUser } from "./lib/api.js";
+import useAuthUser from "./hooks/useAuthUser.js";
 
 export default function App() {
 
 
-    const {data:authData,isLoading,error} = useQuery({
-      queryKey:["authUser"],
-      queryFn: async () => {
-        const response = await axiosInstance.get('/auth/me');
-        return response.data;
-      }
-    })
+    const{isLoading,authUser} = useAuthUser()
 
-    const authUser = authData?.user;
+    const isAuthenticated  = Boolean(authUser);
+    const isOnboarded  = Boolean(authUser?.isOnboarded);
+
+    if(isLoading){
+      return <PageLoader/>
+    }
   return (
     <div className= "h-screen" data-theme = "night" >
       <Routes>
-        <Route path="/" element={authData?<HomePage />:<Navigate to="/login"/>}/>
-        <Route path="/login" element={!authData?<LoginPage />: <Navigate to="/"/>} />
-        <Route path="/signup" element={!authData?<SignupPage />:<Navigate to="/"/>} />
-        <Route path="/chat" element={authData?<ChatPage />:<Navigate to="/login"/>} />
-        <Route path="/call" element={authData?<CallPage />:<Navigate to="/login"/>} />
-        <Route path="/notification" element={authData?<NotificationPage />:<Navigate to="/login"/>} />
-        <Route path="/onboard" element={authData?<OnboardingPage />:<Navigate to="/login"/>} />
+        <Route path="/" element={isAuthenticated && isOnboarded?<HomePage />:(
+          <Navigate to={!isAuthenticated?"/login":"/onboard"}/>
+        )}/>
+        <Route path="/login" element={!isAuthenticated?<LoginPage />: <Navigate to="/"/>} />
+        <Route path="/signup" element={!isAuthenticated?<SignupPage />:<Navigate to="/"/>} />
+        <Route path="/chat" element={isAuthenticated?<ChatPage />:<Navigate to="/login"/>} />
+        <Route path="/call" element={isAuthenticated?<CallPage />:<Navigate to="/login"/>} />
+        <Route path="/notification" element={isAuthenticated?<NotificationPage />:<Navigate to="/login"/>} />
+        <Route path="/onboard" element={isAuthenticated?(
+          !isOnboarded?(<OnboardingPage/>):(<Navigate to ="/"/>)
+        ):<Navigate to="/login"/>} />
       </Routes>
       <Toaster/>
     </div>
