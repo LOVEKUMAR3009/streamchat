@@ -1,11 +1,149 @@
-import React from 'react'
-
+import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query";
+import React from "react";
+import { getFriendRequest, acceptFriendRequest } from "../lib/api";
+import PageLoader from "../components/PageLoader";
+import {Link} from  'react-router'
+import {
+  ClockIcon,
+  MessageSquareIcon,
+  UserCheck,
+  UserCheckIcon,
+} from "lucide-react";
+import { capitialize } from "../lib/utils";
 const NotificationPage = () => {
-  return (
-    <div>
-        notification page
-    </div>
-  )
-}
+  const queryclient = useQueryClient();
+  const { data: friendRequests, isLoading } = useQuery({
+    queryKey: ["friendRequests"],
+    queryFn: getFriendRequest,
+  });
 
-export default NotificationPage
+  const { mutate: acceptRequestMutation, isPending } = useMutation({
+    mutationFn: acceptFriendRequest,
+    onSuccess: () => {
+      queryclient.invalidateQueries({ queryKey: ["users"] });
+      queryclient.invalidateQueries({ queryKey: ["friendRequests"] });
+      queryclient.invalidateQueries({ queryKey: ["friends"] });
+      console.log(acceptFriendRequest,"hello")
+    },
+  });
+
+  const incomingRequests = friendRequests?.incomingReqs || [];
+  const acceptedRequests = friendRequests?.acceptedReqs || [];
+  console.log(acceptedRequests)
+  return (
+    <div className="p-4 sm:p-6 lg:p-8">
+      <div className="contianer mx-auto max-w-4xl space-y-8">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking mb-6">
+          Notification
+        </h1>
+
+        {isLoading ? (
+          <PageLoader />
+        ) : (
+          <>
+            {incomingRequests.length > 0 && (
+              <section className="space-y-4">
+                <h2 className="text-xl font-semibold flex items-center gap-2">
+                  <UserCheckIcon className="h-5 w-5 text-primary" />
+                  Friend Requests
+                  <span className="badge badge-primary ml-2">
+                    {incomingRequests.length}
+                  </span>
+                </h2>
+
+                <div className="space-y-3">
+                  {incomingRequests.map((request) => (
+                    <div
+                      key={request._id}
+                      className="card bg-base-200 shadow-sm hover:shadow-md transition-shadow"
+                    >
+                      <div className="card-body p-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="avatar w-14 h-14 rounded-full bg-base-300">
+                              <img
+                                src={request.sender.profilePic}
+                                alt={request.sender.fullName}
+                              />
+                            </div>
+                            <div>
+                              <h3 className="font-semibold">
+                                {capitialize(request.sender.fullname)}
+                              </h3>
+                              <div className="flex flex-wrap gap-1.5 mt-1">
+                                <span className="badge badge-secondary badge-sm">
+                                  Native:{request.sender.nativeLanguage}
+                                </span>
+                                <span className="badge badge-secondary badge-sm">
+                                  Learning:{request.sender.learningLanguage}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <button
+                            className="btn btn-primary btn-sm"
+                            onClick={() => {
+                              console.log(request)
+                              acceptFriendRequest(request.sender._id);
+                            }}
+                            disabled={isPending}
+                          >
+                            accept
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Accepted request */}
+            <div className="space-y-3">
+              {acceptedRequests.map((notification) => (
+                <div
+                  key={notification._id}
+                  className="card bg-base-200 shadow-sm "
+                >
+                  <div className="card-body p-4">
+                    <div className="flex items-center gap-3">
+                      <div className="avatar size-10 rounded-full ">
+                        <img
+                          src={notification.recipient.profilePic}
+                          alt={notification.recipient.fullName}
+                        />
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="font-semibold">
+                          {capitialize(notification.recipient.fullname)}
+                        </h3>
+                        <p className="text-sm my-1">
+                          {notification.recipient.fullname} accepted your friend
+                          request
+                        </p>
+
+                        <p className="text-xs items-center opacity-70">
+                          <ClockIcon className="h-3 w-3 mr-1" />
+                          Recently
+                        </p>
+                      </div>
+                      <div className="badge badge-success">
+                          
+                              <MessageSquareIcon className="h-3 w-3 mr-1" />
+                              New Friend
+                          
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default NotificationPage;
